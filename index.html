@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة المرشد التربوي 2026 - كود جوكر المطور</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');
+        :root { --bg: #e0e5ec; --accent: #2563eb; --shadow: 9px 9px 16px rgba(163,177,198,0.6), -9px -9px 16px rgba(255,255,255, 0.5); --inner: inset 6px 6px 12px #b8b9be, inset -6px -6px 12px #ffffff; }
+        body { font-family: 'Tajawal', sans-serif; background-color: var(--bg); color: #444; margin: 0; padding: 15px; direction: rtl; }
+        #login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); z-index: 2000; display: flex; justify-content: center; align-items: center; }
+        .modal-card { background: var(--bg); padding: 30px; border-radius: 25px; box-shadow: var(--shadow); text-align: center; width: 85%; max-width: 320px; }
+        header { background: var(--bg); padding: 20px; border-radius: 20px; box-shadow: var(--shadow); text-align: center; margin-bottom: 25px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; }
+        .card { background: var(--bg); padding: 20px; border-radius: 20px; text-align: center; box-shadow: var(--shadow); cursor: pointer; font-weight: bold; border-right: 8px solid var(--clr); }
+        .view { display: none; background: var(--bg); padding: 25px; border-radius: 25px; box-shadow: var(--shadow); }
+        .active { display: block !important; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
+        .section-title { grid-column: 1 / -1; background: #d1d9e6; padding: 10px; border-radius: 12px; color: var(--accent); font-weight: bold; margin-top: 15px; text-align: center; }
+        label { font-weight: bold; margin-bottom: 5px; display: block; font-size: 0.85rem; }
+        input, select, textarea { background: var(--bg); border: none; padding: 12px; border-radius: 10px; box-shadow: var(--inner); width: 100%; box-sizing: border-box; font-family: 'Tajawal'; outline: none; }
+        .btn-3d { background: var(--bg); border: none; padding: 12px 20px; border-radius: 12px; box-shadow: var(--shadow); cursor: pointer; font-weight: bold; color: var(--accent); margin: 5px; }
+        .btn-save { background: linear-gradient(145deg, #2563eb, #1d4ed8); color: white; width: 100%; margin-top: 25px; height: 50px; border-radius: 15px; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0 10px; margin-top: 20px; }
+        td, th { padding: 10px; text-align: center; background: var(--bg); box-shadow: var(--shadow); border-radius: 8px; font-size: 0.8rem; }
+        .img-prev { width: 50px; height: 50px; border-radius: 8px; object-fit: cover; }
+        #cam-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:var(--bg); z-index:3000; justify-content:center; align-items:center; flex-direction:column; }
+        video { width: 85%; border-radius: 20px; }
+        .action-btns { display: flex; gap: 5px; justify-content: center; }
+        .export-box { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; background: #d1d9e6; padding: 15px; border-radius: 15px; box-shadow: var(--inner); }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="modal-card">
+        <h2 style="color:var(--accent)">دخول المرشد التربوي</h2>
+        <input type="text" id="uI" placeholder="اسم المستخدم">
+        <input type="password" id="pI" placeholder="كلمة المرور" style="margin-top:10px">
+        <button onclick="login()" class="btn-3d btn-save">دخول النظام</button>
+    </div>
+</div>
+
+<div id="main-content" style="display:none">
+    <header><h1>منظومة المرشد التربوي 2026 (جوكر)</h1></header>
+    <div id="main-menu" class="grid"></div>
+
+    <div id="record-view" class="view">
+        <button class="btn-3d" onclick="goHome()">🏠 العودة للرئيسية</button>
+        <h2 id="title" style="text-align:center; color:var(--accent)"></h2>
+        
+        <div id="form-content" class="form-grid"></div>
+        <input type="hidden" id="edit-id">
+        <button onclick="saveData()" id="save-btn" class="btn-3d btn-save">💾 حفظ البيانات في السجل</button>
+        
+        <div class="export-box">
+            <span style="width:100%; font-weight:bold; margin-bottom:5px;">تحميل السجل إلى الهاتف:</span>
+            <button onclick="exportExcel()" class="btn-3d" style="color:green">📊 Excel</button>
+            <button onclick="exportPDF()" class="btn-3d" style="color:red">📄 PDF</button>
+        </div>
+
+        <div style="overflow-x:auto;"><table id="data-table"><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+    </div>
+</div>
+
+<div id="cam-modal">
+    <video id="v" autoplay playsinline></video>
+    <button class="btn-3d" onclick="take()" style="background:red; color:white; border-radius:50%; width:60px; height:60px; margin:20px;">📸</button>
+    <button class="btn-3d" onclick="closeCam()">إغلاق</button>
+    <canvas id="canvas" style="display:none;"></canvas>
+</div>
+
+<script>
+    const STORAGE_KEY = 'edu_db_2026_';
+    let currentIdx = -1, activeImgId = null;
+
+    function login() {
+        if(document.getElementById('uI').value==='admin' && document.getElementById('pI').value==='2026') {
+            document.getElementById('login-screen').style.display='none';
+            document.getElementById('main-content').style.display='block';
+            renderMenu();
+        }
+    }
+
+    const records = [
+        "سجل الحالة", "سجل مفتاح الحالة", "سجل المتفوقين والموهوبين", "سجل الطلبة المتأخرين دراسيا",
+        "سجل الطلبة الغائبين", "سجل الحالة الصحية", "سجل فاقدي احد الوالدين او كليهما", 
+        "سجل الارشاد الفردي والجمعي", "سجل الخطة السنوية", "الخطة اليومية", "سجل النشاط اليومي", "سجل الفعاليات"
+    ];
+
+    function renderMenu() {
+        const m = document.getElementById('main-menu'); m.innerHTML = '';
+        records.forEach((n, i) => {
+            const count = (JSON.parse(localStorage.getItem(STORAGE_KEY + i)) || []).length;
+            m.innerHTML += `<div class="card" style="--clr:hsl(${i*30}, 70%, 50%)" onclick="openRec(${i})">
+                <small>(${count}) سجل</small><br>${n}</div>`;
+        });
+    }
+
+    function openRec(idx) {
+        currentIdx = idx; document.getElementById('main-menu').style.display='none';
+        document.getElementById('record-view').classList.add('active');
+        document.getElementById('title').innerText = records[idx];
+        renderFields(idx); loadData(idx);
+    }
+
+    function goHome() {
+        document.getElementById('record-view').classList.remove('active');
+        document.getElementById('main-menu').style.display='grid';
+        renderMenu();
+    }
+
+    function renderFields(idx) {
+        const cont = document.getElementById('form-content'); let h = '';
+        const f = (lbl, type="text", pId="", full=false, opts=[]) => {
+            let input = `<input type="${type}" class="in" data-label="${lbl}">`;
+            if(type==="textarea") input = `<textarea class="in" data-label="${lbl}" rows="3"></textarea>`;
+            if(type==="select") input = `<select class="in" data-label="${lbl}">${opts.map(o=>`<option>${o}</option>`).join('')}</select>`;
+            if(type==="file") input = `<input type="hidden" class="in" id="${pId}" data-label="${lbl}"><div style="display:flex;gap:5px;margin-top:5px;"><button class="btn-3d" onclick="openCam('${pId}')">📸</button><button class="btn-3d" onclick="document.getElementById('u_${pId}').click()">📁</button></div><input type="file" id="u_${pId}" style="display:none" onchange="up(this,'${pId}')"><div id="pre_${pId}"></div>`;
+            return `<div style="${full?'grid-column:1/-1':''}"><label>${lbl}</label>${input}</div>`;
+        };
+        const s = (t) => `<div class="section-title">${t}</div>`;
+
+        // الحقول ثابتة (جوكر)
+        if(idx === 0) { 
+            h = s("1- معلومات عن الهوية") + f("أ- رمز الطالب :") + f("ب- تاريخ الوالدة :","date") + f("ت- رمز ولي الأمر :") + f("ث- المهنة:") + f("ج- عدد افراد الأسرة :") + f("ح- عدد الاخوة :") + f("خ- ترتيب بين أخوته:") + f("د- يعيش الطالب مع","select","",false,["الوالدين","الوالد","الوالدة","اخرى"]) +
+                s("2ـ تاريخ تسجيل الحالة:") + f("أ - مصدر الحالة","select","",false,["ذاتية","الاسرة","المدير","المعلم المدرس","المرشد","اخرون"]) +
+                s("3ـ نوع الحالة") + f("نوع الحالة","select","",false,["أ ـ نفسية","ت ـ تربوية","ب ـ سوء تكيف اجتماعية","و ـ سوء تكيف داخل الأسرة","ج ـ صحية","ز ـ مادية ( اقتصادية)"]) +
+                s("4ـ تاريخ مراجعة الطالب للمرشد") + f("أ- المرة الأولى/","date") + f("ب- المرة الثانية /","date") + f("ج- المرة الثالثة /","date") + f("د- المرة الرابعة /","date") +
+                s("5ـ الحالة") + f("أ - تاريخ الحالة الأولى :","date") + f("ب - موجزعنها :","textarea","",true) +
+                s("6ـ البرنامج العلاجي المقترح :") + f("أ - الهدف :","textarea") + f("ب - الإجراءات الارشادية:","textarea") +
+                s("7ـ ملاحظات المرشد عن تطوير الحالة:") + f("أ- الملاحظات المتابعة :","textarea") + f("ب- اليوم والتاريخ :","date") +
+                s("8 - تاريخ انتهاء الحالة في:") + f("أ- عدد الجلسات التي استغرقتها الحالة : ");
+        } else if(idx === 1) { 
+            h = f("1- الرمز :") + f("2- اسم الطالب:") + f("3- الصف والشعبة:") + f("4- نوع الحالة :") + f("5- تاريخ المراجعة:","date") + f("6- الملاحظات :","textarea","",true);
+        } else if(idx === 2) { 
+            h = f("1- اسم الطالب:") + f("2- صورة الطالب :","file","p2") + f("3- الصف والشعبة:") + f("4- العنوان:") + f("5- نوع التفوق او الموهبة:") + f("6- الخدمات التي قدمها المرشد التربوي للطالب:") + f("7- التوجيه المهني الذي يتلائم مع الطالب:") + f("8- المشكلات التي يعاني منها الطالب:") + f("9- السلوك التوافقي للطالب مع اقرانه:") + f("10- الإجراءات:") + f("11- التقويم والمتابعة:","textarea","",true);
+        } else if(idx === 3) { 
+            h = f("1- اسم الطالب:") + f("2- الصف والشعبة:") + f("3- نوع التأخر:") + f("4- سبب التأخر:") + f("5- الإجراءات :") + f("6- التقويم والمتابعة:","textarea","",true);
+        } else if(idx === 4) { 
+            h = f("1- اسم الطالب:") + f("2- الصف والشعبة:") + f("3- نوع الغياب:","select","",false,["هروب","تأخر عن الدوام","غياب بعذر","غياب","بدون عذر"]) + f("4- سبب الغياب:") + f("5- الإجراءات:") + f("6- التقويم والمتابعة:","textarea","",true);
+        } else if(idx === 5) { 
+            h = f("1- اسم الطالب:") + f("2- صورة الطالب","file","p5") + f("3- الصف والشعبة:") + f("4- عنوانه :") + f("5- الهاتف:") + f("6- نوع المرض:") + f("7- مدى تطور المرض وتأثيره:") + f("8- الإجراءات:") + f("9- التقويم والمتابعة:","textarea","",true);
+        } else if(idx === 6) { 
+            h = f("1- اسم الطالب:") + f("2- صورة الطالب :","file","p6") + f("3- الصف والشعبة:") + f("4- العنوان:") + f("5- نوع الفقدان :","select","",false,["طلاق","وفاة","هجر","استشهاد","اخرى"]) + f("6- الطالب يعيش مع:") + f("7- ولي امر الطالب:") + f("8- مستوى الطالب العلمي قبل الفقدان:") + f("9- مستوى الطالب العلمي بعد الفقدان:") + f("10- سلوك الطالب ومواظبته :") + f("11- الإجراءات:") + f("12- التقويم والمتابعة:","textarea","",true);
+        } else if(idx === 7) { 
+            h = f("1-عنوان الجلسة االرشادية :") + f("2ـ الهدف العام:") + f("3ـ الاهداف الخاصة:") + f("4ـ النشطة والستراتجيات الارشادية:") + f("5ـ المستفيد من الجلسة الارشادية:") + f("6ـ تاريخ الجلسة:","date") + f("7ـ التقويم والمتابعة:","textarea","",true);
+        } else if(idx === 8) { 
+            ["ايلول","تشرين الاول","تشرين الثاني","كانون الاول","كانون الثاني","شباط","اذار","نيسان","ايار"].forEach(m=> h+=f("1- شهر "+m,"textarea"));
+            h += s("10- زر اضافة خطة") + f("رفع ملف او صورة او copy pase","file","plan",true);
+        } else if(idx === 9) { 
+            h = f("1- اليوم :") + f("2- التاريخ (يوم وشهر وسنة):","date") + f("3- النشاط:") + f("4- الهدف:") + f("5- الإجراءات:") + f("6- الوقت:") + f("7- المسؤول عن التنفيذ:");
+        } else if(idx === 10) { 
+            h = f("1- اليوم:") + f("2- التاريخ:") + f("3- النشاط:") + f("4- الإجراءات:") + f("5- الوقت:") + f("6- المسؤول عن التنفيذ");
+        } else if(idx === 11) { 
+            h = f("1- التقرير الفصلي (زر رفع ملف) :","file","f1") + f("2- البحث السنوي (زر رفع ملف) :","file","f2") + f("3- تقارير اخرى (زر رفع ملف) :","file","f3");
+        }
+        cont.innerHTML = h;
+    }
+
+    async function openCam(id) { activeImgId = id; try { const s = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}}); document.getElementById('v').srcObject = s; document.getElementById('cam-modal').style.display='flex'; } catch(e){alert("الكاميرا غير متاحة");}}
+    function take() { const v = document.getElementById('v'), c = document.getElementById('canvas'); c.width=v.videoWidth; c.height=v.videoHeight; c.getContext('2d').drawImage(v,0,0); const img=c.toDataURL('image/jpeg', 0.5); document.getElementById(activeImgId).value=img; document.getElementById('pre_'+activeImgId).innerHTML=`<img src="${img}" class="img-prev">`; closeCam(); }
+    function closeCam() { if(document.getElementById('v').srcObject) document.getElementById('v').srcObject.getTracks().forEach(t=>t.stop()); document.getElementById('cam-modal').style.display='none'; }
+    function up(i, id) { const r=new FileReader(); r.onload=e=>{ document.getElementById(id).value=e.target.result; document.getElementById('pre_'+id).innerHTML=`<img src="${e.target.result}" class="img-prev">`; }; r.readAsDataURL(i.files[0]); }
+
+    function saveData() {
+        const fields = document.querySelectorAll('.in'), editId = document.getElementById('edit-id').value;
+        let store = JSON.parse(localStorage.getItem(STORAGE_KEY + currentIdx) || '[]');
+        let entry = { id: editId ? parseInt(editId) : Date.now() };
+        fields.forEach(f => entry[f.getAttribute('data-label')] = f.value);
+        if(editId) { store[store.findIndex(x => x.id === parseInt(editId))] = entry; document.getElementById('edit-id').value = ''; document.getElementById('save-btn').innerText = "💾 حفظ البيانات في السجل"; }
+        else { store.push(entry); }
+        localStorage.setItem(STORAGE_KEY + currentIdx, JSON.stringify(store));
+        alert("✅ تم الحفظ بنجاح"); renderFields(currentIdx); loadData(currentIdx);
+    }
+
+    function loadData(idx) {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY + idx) || '[]');
+        const head = document.getElementById('th'), body = document.getElementById('tb');
+        body.innerHTML = ''; if(!data.length) { head.innerHTML="<tr><td>السجل فارغ</td></tr>"; return; }
+        const keys = Object.keys(data[0]).filter(k=>k!=='id');
+        head.innerHTML = "<tr>" + keys.map(k=>`<th>${k}</th>`).join('') + "<th>الإجراءات</th></tr>";
+        data.forEach(r => {
+            let row = "<tr>";
+            keys.forEach(k => {
+                let v = r[k] || '-';
+                row += `<td>${v.toString().startsWith('data:image')?`<img src="${v}" class="img-prev">`:v}</td>`;
+            });
+            row += `<td class="action-btns">
+                <button onclick='editRow(${JSON.stringify(r)})' style="background:none; border:none; cursor:pointer; font-size:1.2rem;">✏️</button>
+                <button onclick="del(${r.id})" style="background:none; border:none; cursor:pointer; font-size:1.2rem;">🗑️</button>
+            </td></tr>`;
+            body.innerHTML += row;
+        });
+    }
+
+    function editRow(item) {
+        document.getElementById('edit-id').value = item.id;
+        document.getElementById('save-btn').innerText = "🔄 تحديث البيانات الحالية";
+        const fields = document.querySelectorAll('.in');
+        fields.forEach(f => {
+            const lbl = f.getAttribute('data-label');
+            f.value = item[lbl] || '';
+            if(f.type === 'hidden' && f.value) document.getElementById('pre_'+f.id).innerHTML = `<img src="${f.value}" class="img-prev">`;
+        });
+        window.scrollTo(0,0);
+    }
+
+    function del(id) { if(confirm("حذف هذا السجل نهائياً؟")) { let s = JSON.parse(localStorage.getItem(STORAGE_KEY + currentIdx)); localStorage.setItem(STORAGE_KEY + currentIdx, JSON.stringify(s.filter(x=>x.id!==id))); loadData(currentIdx); } }
+
+    function exportExcel() {
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY + currentIdx) || '[]');
+        const ws = XLSX.utils.json_to_sheet(data.map(({id, ...r})=>r));
+        const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Sajel");
+        XLSX.writeFile(wb, `${records[currentIdx]}_2026.xlsx`);
+    }
+
+    function exportPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('p', 'pt');
+        const data = JSON.parse(localStorage.getItem(STORAGE_KEY + currentIdx) || '[]');
+        if(!data.length) return alert("السجل فارغ");
+        const rows = data.map(obj => Object.values(obj).filter((v,i)=> Object.keys(obj)[i]!=='id'));
+        doc.text(records[currentIdx], 40, 40);
+        doc.autoTable({ head: [Object.keys(data[0]).filter(k=>k!=='id')], body: rows, styles: { font: 'Tajawal', halign: 'right' } });
+        doc.save(`${records[currentIdx]}.pdf`);
+    }
+</script>
+</body>
+</html>
